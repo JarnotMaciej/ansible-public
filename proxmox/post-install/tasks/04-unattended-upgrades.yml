@@ -1,0 +1,9 @@
+---
+- name: Deploy unattended-upgrades configuration
+  ansible.builtin.copy:
+    src: "config-files/unattended-upgrades/{{ item }}"
+    dest: "/etc/apt/apt.conf.d/{{ item }}"
+    owner: root
+    group: root
+    mode: '0644'
+  loop: "{{ unattended_upgrades_files }}"

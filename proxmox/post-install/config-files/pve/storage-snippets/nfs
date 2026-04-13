@@ -1,0 +1,7 @@
+nfs: remote-nas
+	export /mnt/main/proxmox_backups
+	path /mnt/pve/remote-nas
+	server nas.example
+	content iso,vztmpl,backup
+	nodes pve-node
+	options vers=4.2

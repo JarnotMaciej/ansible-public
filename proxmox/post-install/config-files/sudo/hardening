@@ -1,0 +1,21 @@
+# /etc/sudoers.d/hardening
+# Enable session recording and command logging to /var/log/sudo-io/
+Defaults log_output
+
+# Force immediate session expiration (forces policy re-evaluation per command)
+Defaults timestamp_timeout=0
+
+# Restrict sudo usage to interactive TTY sessions only (blocks non-interactive exploits)
+Defaults requiretty
+
+# Reset the environment to a known-safe state (removes user-defined variables)
+Defaults env_reset
+
+# Define a restricted, hardcoded PATH for all sudo commands to prevent PATH hijacking
+Defaults secure_path="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+# Preserve the SSH Agent socket (allows using your local keys for remote git/scripts while sudoed)
+Defaults env_keep += "SSH_AUTH_SOCK"
+
+# Prevent sudo from being used to run shell escapes via editors
+Defaults env_keep -= "SHELL"

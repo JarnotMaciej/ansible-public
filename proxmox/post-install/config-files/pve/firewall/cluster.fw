@@ -1,0 +1,25 @@
+[OPTIONS]
+
+enable: 1
+policy_forward: ACCEPT
+policy_in: DROP
+policy_out: ACCEPT
+
+[IPSET management] # Do not block yourself!
+
+192.0.2.0/24 # Management VLAN
+
+[IPSET mobile] # Laptops, phones and so on.
+
+203.0.113.0/26 # Mobile VLAN
+
+[IPSET servers] # Your beloved LXCs and VMs <3
+
+198.51.100.0/26
+
+[RULES]
+
+IN SSH(ACCEPT) -source +dc/servers -log nolog # Allow SSH from Ansible - TODO: Tighten config
+IN ACCEPT -source +dc/management -p tcp -dport 8006 -log nolog # Allow Web GUI management from management subnet
+IN ACCEPT -source +dc/mobile -p tcp -dport 8006 -log nolog # Allow Web GUI management from mobile subnet
+IN SSH(ACCEPT) -source +dc/management -log nolog # Allow SSH access for Ansible and Sysadmins

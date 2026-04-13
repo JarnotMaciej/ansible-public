@@ -1,0 +1,48 @@
+---
+- name: Change hostname (optional) - disabled by default because hostname changes are environment-specific.
+  ansible.builtin.hostname:
+    name: pve-node
+  when:
+    - proxmox_set_hostname | bool
+
+- name: Make sure the repo files are in place
+  ansible.builtin.copy:
+    src: "config-files/repos/{{ item }}"
+    dest: "/etc/apt/sources.list.d/{{ item }}"
+    owner: root
+    group: root
+    mode: '0644'
+  loop: "{{ apt_repo_files }}"
+
+- name: Update apt cache
+  ansible.builtin.apt:
+    update_cache: yes
+
+- name: Upgrade all packages to the latest version
+  ansible.builtin.apt:
+    upgrade: dist
+    autoremove: yes
+
+- name: Install prerequisites
+  ansible.builtin.apt:
+    pkg:
+      - intel-microcode
+      - iucode-tool
+      - zram-tools
+      - unattended-upgrades
+      - sudo
+  register: prereq_install
+
+- name: Update initram-fs after installing microcode
+  ansible.builtin.command: update-initramfs -u -k all
+  when: prereq_install.changed
+- name: Mask resource ha managers, ceph, iscsi, ksmtuned
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    masked: yes
+  loop: "{{ masked_services }}"
+- name: Disable corosync
+  ansible.builtin.systemd_service:
+    name: corosync
+    enabled: no
+    masked: no

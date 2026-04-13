@@ -1,0 +1,21 @@
+---
+- name: Deploy proxmox configuration files
+  ansible.builtin.copy:
+    src: "config-files/pve/{{ item }}"
+    dest: "/etc/pve/{{ item }}"
+    unsafe_writes: true
+  loop: "{{ pve_config_files }}"
+
+- name: Add NFS to storage.cfg
+  ansible.builtin.blockinfile:
+    path: "/etc/pve/storage.cfg"
+    block: "{{ lookup('file', 'config-files/pve/storage-snippets/nfs') }}"
+    marker: "\n# {mark} NFS ANSIBLE MANAGED BLOCK - DO NOT EDIT"
+    unsafe_writes: true
+
+- name: Add PBS to storage.cfg
+  ansible.builtin.blockinfile:
+    path: "/etc/pve/storage.cfg"
+    block: "{{ lookup('file', 'config-files/pve/storage-snippets/pbs') }}"
+    marker: "\n# {mark} PBS ANSIBLE MANAGED BLOCK - DO NOT EDIT"
+    unsafe_writes: true

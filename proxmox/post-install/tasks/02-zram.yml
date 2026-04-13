@@ -1,0 +1,33 @@
+---
+- name: Copy file with owner and permissions
+  ansible.builtin.copy:
+    src: config-files/zram/zramswap
+    dest: /etc/default/zramswap
+    owner: root
+    group: root
+    mode: '0600'
+  register: zramswap_config
+
+- name: Turn off disk swap
+  ansible.builtin.shell: swapoff -a && swapoff /dev/pve/swap
+  changed_when: false
+  failed_when: false
+
+- name: Disable disk swap permanently in fstab
+  ansible.builtin.replace:
+    path: /etc/fstab
+    regexp: '^([^#].*?\sswap\s+.*)$'
+    replace: '# \1'
+  register: fstab_swap_disabled
+
+- name: Restart and enable zramswap
+  ansible.builtin.systemd_service:
+    name: zramswap
+    state: started
+    enabled: true
+
+- name: Restart zramswap when configuration changes
+  ansible.builtin.systemd_service:
+    name: zramswap
+    state: restarted
+  when: zramswap_config.changed or fstab_swap_disabled.changed

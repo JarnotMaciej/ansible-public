@@ -1,0 +1,2 @@
+# /etc/sudoers.d/sysadmin
+sysadmin ALL=(ALL) NOPASSWD: ALL

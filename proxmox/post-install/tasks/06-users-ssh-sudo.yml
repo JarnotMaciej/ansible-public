@@ -1,0 +1,47 @@
+- name: Add sysadmin account
+  ansible.builtin.user:
+    name: sysadmin
+    comment: "System Administrator"
+    shell: /bin/bash
+    groups: sudo
+    create_home: yes
+    state: present
+
+- name: Deploy sudo configuration
+  ansible.builtin.copy:
+    src: "config-files/sudo/{{ item }}"
+    dest: "/etc/sudoers.d/{{ item }}"
+    owner: root
+    group: root
+    mode: '0440'
+    validate: /usr/sbin/visudo -cf %s
+  loop: "{{ sudo_files }}"
+
+- name: Set up SSH key for sysadmin
+  ansible.builtin.authorized_key:
+    user: sysadmin
+    state: present
+    key: "{{ lookup('file', ssh_public_key_path) }}"
+
+- name: Switch SSH connection user to sysadmin
+  ansible.builtin.set_fact:
+    ansible_user: sysadmin
+    ansible_ssh_private_key_file: "{{ ssh_private_key_path }}"
+
+- name: Reset SSH connection to apply sysadmin transport
+  ansible.builtin.meta: reset_connection
+
+- name: Hardening SSH
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: "{{ item.regexp }}"
+    line: "{{ item.line }}"
+  loop:
+    - { regexp: '^PermitRootLogin', line: 'PermitRootLogin no' }
+    - { regexp: '^PasswordAuthentication', line: 'PasswordAuthentication no' }
+
+- name: Restart SSH
+  ansible.builtin.service:
+    name: ssh
+    state: restarted
+    enabled: yes

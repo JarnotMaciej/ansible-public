@@ -1,0 +1,4 @@
+# /etc/default/zramswap
+ALGO=zstd
+PERCENT=25
+PRIORITY=100

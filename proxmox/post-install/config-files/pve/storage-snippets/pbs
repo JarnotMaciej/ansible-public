@@ -1,0 +1,7 @@
+pbs: remote-pbs
+        datastore main-repo
+        server pbs.example
+        content backup
+        fingerprint AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA
+        nodes pve-node
+        username pve-backup@pbs!replace-with-your-token

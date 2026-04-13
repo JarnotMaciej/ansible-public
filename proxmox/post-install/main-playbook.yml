@@ -1,0 +1,85 @@
+---
+- name: Proxmox Post Install
+  hosts: pve
+  become: yes
+
+  vars:
+    proxmox_set_hostname: false
+    ssh_public_key_path: "{{ lookup('env', 'HOME') }}/.ssh/id_ed25519.pub"
+    ssh_private_key_path: "{{ lookup('env', 'HOME') }}/.ssh/id_ed25519"
+    benchmark_dir: /root/benchmarks
+    masked_services:
+      - pve-ha-lrm
+      - pve-ha-crm
+      - iscsid
+      - ceph.target
+      - ksmtuned
+    grub_overrides:
+      - 10-iommu-passthrough.cfg
+      - 20-power-efficiency.cfg
+      - 30-zero-trust-security.cfg
+    pve_config_files:
+      - datacenter.cfg
+      - user.cfg
+      - firewall/cluster.fw
+      - local/host.fw
+    apt_repo_files:
+      - ceph.sources
+      - debian.sources
+      - proxmox.sources
+      - pve-enterprise.sources
+    unattended_upgrades_files:
+      - 20auto-upgrades
+      - 50unattended-upgrades
+    sudo_files:
+      - hardening
+      - sysadmin
+
+  tasks:
+    - name: Ensure benchmark directory exists
+      ansible.builtin.file:
+        path: "{{ benchmark_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: '0700'
+
+    - name: Provide Pre-playbook benchmark
+      ansible.builtin.shell: pveperf >> {{ benchmark_dir }}/benchmark-before.md
+      args:
+        creates: "{{ benchmark_dir }}/benchmark-before.md"
+
+    - name: 00 | Prerequisities and masking, disabling services
+      ansible.builtin.import_tasks: tasks/00-prerequisities.yml
+
+    - name: 01 | Kernel parameters setup
+      ansible.builtin.import_tasks: tasks/01-kernel-parameters.yml
+
+    - name: 02 | zram setup
+      ansible.builtin.import_tasks: tasks/02-zram.yml
+
+    - name: 03 | Proxmox config
+      ansible.builtin.import_tasks: tasks/03-proxmox-config.yml
+
+    - name: 04 | Unattended upgrades
+      ansible.builtin.import_tasks: tasks/04-unattended-upgrades.yml
+
+    - name: 05 | Log rotation and journald
+      ansible.builtin.import_tasks: tasks/05-log-rotation.yml
+
+    - name: 06 | Users, SSH and sudo
+      ansible.builtin.import_tasks: tasks/06-users-ssh-sudo.yml
+
+    - name: Final reboot before post-playbook benchmark
+      ansible.builtin.reboot:
+        msg: "Final reboot before post benchmark"
+        connect_timeout: 5
+        reboot_timeout: 300
+        pre_reboot_delay: 0
+        post_reboot_delay: 30
+        test_command: uptime
+
+    - name: Provide Post-playbook benchmark
+      ansible.builtin.shell: pveperf >> {{ benchmark_dir }}/benchmark-after.md
+      args:
+        creates: "{{ benchmark_dir }}/benchmark-after.md"
