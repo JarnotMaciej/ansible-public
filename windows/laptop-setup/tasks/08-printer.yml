@@ -1,0 +1,67 @@
+---
+- name: Drivers | Define Preferences
+  set_fact:
+    driver_path: "C:\\Temp\\PrinterDriver"
+
+- name: Create temp directory for drivers
+  ansible.windows.win_file:
+    path: "{{ driver_path }}"
+    state: directory
+
+- name: Download printer driver package
+  ansible.windows.win_get_url:
+    url: "{{ printer_driver_url }}"
+    dest: "{{ driver_path }}\\printer_driver.zip"
+
+- name: Unzip driver files
+  community.windows.win_unzip:
+    src: "{{ driver_path }}\\printer_driver.zip"
+    dest: "{{ driver_path }}\\extracted"
+    delete_archive: yes
+
+- name: Install driver explicitly using PrintUI (PowerShell)
+  ansible.windows.win_shell: |
+    $InfPath = "{{ driver_path }}\\extracted\\{{ driver_inf_relative_path }}"
+    $DriverName = "{{ driver_model_name }}"
+
+    pnputil.exe /add-driver $InfPath /install
+
+    if (-not (Get-PrinterDriver -Name $DriverName -ErrorAction SilentlyContinue)) {
+        Write-Host "Driver not found in Spooler. Installing via PrintUI..."
+
+        $Process = Start-Process -FilePath "rundll32.exe" -ArgumentList "printui.dll,PrintUIEntry /ia /m `"$DriverName`" /f `"$InfPath`"" -PassThru -Wait
+
+        if ($Process.ExitCode -ne 0) {
+            Write-Warning "PrintUI finished with code $($Process.ExitCode). Checking if driver appeared..."
+        }
+
+        Start-Sleep -Seconds 2
+    }
+
+    if (Get-PrinterDriver -Name $DriverName -ErrorAction SilentlyContinue) {
+        Write-Host "SUCCESS: Driver is installed."
+    } else {
+        throw "ERROR: Driver '$DriverName' could not be installed."
+    }
+
+- name: Create TCP/IP printer port
+  ansible.windows.win_shell: |
+    $PortName = "IP_{{ printer_ip }}"
+    if (-not (Get-PrinterPort -Name $PortName -ErrorAction SilentlyContinue)) {
+        Add-PrinterPort -Name $PortName -PrinterHostAddress "{{ printer_ip }}" -PortNumber 9100
+    }
+
+- name: Add printer
+  ansible.windows.win_shell: |
+    $PrinterName = "{{ printer_name }}"
+    $DriverName = "{{ driver_model_name }}"
+    $PortName = "IP_{{ printer_ip }}"
+
+    if (-not (Get-Printer -Name $PrinterName -ErrorAction SilentlyContinue)) {
+        Add-Printer -Name $PrinterName -DriverName $DriverName -PortName $PortName -Shared:$false
+    }
+
+- name: Cleanup installation files
+  ansible.windows.win_file:
+    path: "{{ driver_path }}"
+    state: absent

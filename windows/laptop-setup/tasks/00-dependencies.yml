@@ -1,0 +1,16 @@
+---
+- name: Create directory for tools
+  ansible.windows.win_file:
+    path: C:\Temp\Tools
+    state: directory
+
+- name: UAC | Enable Remote UAC for Local Admins (Fix Access Denied)
+  ansible.windows.win_regedit:
+    path: HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System
+    name: LocalAccountTokenFilterPolicy
+    data: 1
+    type: dword
+    state: present
+  become: yes
+  become_method: runas
+  become_user: System

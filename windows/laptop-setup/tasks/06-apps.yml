@@ -1,0 +1,41 @@
+---
+- name: Is Chocolatey installed
+  ansible.windows.win_stat:
+    path: 'C:\ProgramData\chocolatey\bin\choco.exe'
+  register: choco_exe
+- name: Download Chocolatey Installer
+  ansible.windows.win_get_url:
+    url: https://community.chocolatey.org/install.ps1
+    dest: C:\Windows\Temp\choco-install.ps1
+  when: not choco_exe.stat.exists
+- name: Execute Chocolatey Installation
+  ansible.windows.win_shell: |
+    Set-ExecutionPolicy Bypass -Scope Process -Force
+    C:\Windows\Temp\choco-install.ps1
+  environment:
+    ChocolateyInstall: "C:\\ProgramData\\chocolatey"
+  when: not choco_exe.stat.exists
+- name: Disable (y/n) Confirmation
+  chocolatey.chocolatey.win_chocolatey_feature:
+    name: allowGlobalConfirmation
+    state: enabled
+- name: Install Apps
+  chocolatey.chocolatey.win_chocolatey:
+    name: "{{ item }}"
+    state: latest
+  loop: "{{ apps }}"
+- name: Create Weekly Auto-Update Task
+  community.windows.win_scheduled_task:
+    name: "Chocolatey Auto-Update"
+    description: "Automatically upgrades all Chocolatey packages weekly."
+    actions:
+      - path: cmd.exe
+        arguments: '/c "C:\ProgramData\chocolatey\bin\choco.exe" upgrade all -y --no-progress >> C:\ProgramData\chocolatey\logs\auto_update.log 2>&1'
+    triggers:
+      - type: weekly
+        days_of_week: Sunday
+        start_boundary: "2026-01-31T10:00:00" # Runs Sundays at 2 PM
+    username: SYSTEM
+    run_level: highest
+    state: present
+    enabled: yes

@@ -1,0 +1,29 @@
+---
+# - name: Accounts | Configure Maintenance Admin
+#   ansible.windows.win_user:
+#     name: "{{ admin_user }}"
+#     password: "{{ admin_password }}"
+#     state: present
+#     groups:
+#       - Administrators
+#       - Users
+#     password_never_expires: yes
+#     user_cannot_change_password: yes
+
+- name: Groups | Create LOLBin Security Group
+  ansible.windows.win_group:
+    name: Sec_Block_LOLBin_Egress
+    description: "Security Group: Members are denied outbound network access via Scripting Hosts (PS, CMD, CertUtil)."
+    state: present
+
+- name: Create Standard User
+  ansible.windows.win_user:
+    name: "{{ item.name }}"
+    password: "{{ item.password }}"
+    state: present
+    groups:
+      - Users
+      - Sec_Block_LOLBin_Egress
+    password_never_expires: yes
+  loop: "{{ standard_users }}"
+  no_log: true

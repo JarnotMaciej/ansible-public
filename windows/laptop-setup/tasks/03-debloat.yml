@@ -1,0 +1,18 @@
+---
+- name: Download O&O ShutUp10
+  ansible.windows.win_get_url:
+    url: https://dl5.oo-software.com/files/ooshutup10/OOSU10.exe
+    dest: C:\Temp\OOSU10.exe
+
+- name: Copy privacy config file
+  ansible.windows.win_copy:
+    src: files/my_settings.cfg
+    dest: C:\Temp\my_settings.cfg
+
+- name: Apply O&O ShutUp10 settings
+  ansible.windows.win_command: C:\Temp\OOSU10.exe C:\Temp\my_settings.cfg /quiet
+  become: yes
+  become_method: runas
+  become_user: System
+  register: ooshutup_result
+  changed_when: ooshutup_result.rc == 0

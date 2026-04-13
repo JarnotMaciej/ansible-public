@@ -1,0 +1,50 @@
+---
+- name: Windows Laptop Setup
+  hosts: windows_box
+
+  vars:
+    apps:
+      - googlechrome
+      - sumatrapdf.install
+      - firefox
+      - 7zip
+      - vlc
+      - irfanview
+      - qbittorrent
+      - libreoffice-fresh
+      - microsoft-windows-terminal
+    
+    admin_user: "enter_user_here"
+    admin_password: "replace_me"
+    printer_ip: "192.0.2.50"
+    printer_name: "Office Printer"
+    driver_model_name: "Printer Driver Model Name"
+    driver_inf_relative_path: "driver.inf"
+
+  tasks:
+    - name: 00 | Prerequisities
+      ansible.builtin.include_tasks: tasks/00-dependencies.yml
+
+    - name: 01 | Basic Setup | DNS + Hostname + Optional Features + Hardening
+      ansible.builtin.include_tasks: tasks/01-basic-setup.yml
+
+    - name: 02 | PL Language Pack Setup
+      ansible.builtin.include_tasks: tasks/02-ltsc-language.yml
+
+    - name: 03 | Debloat | O&O ShutUp10
+      ansible.builtin.include_tasks: tasks/03-debloat.yml
+
+    - name: 04 | Users Setup
+      ansible.builtin.include_tasks: tasks/04-users.yml
+
+    - name: 05 | Hardening
+      ansible.builtin.include_tasks: tasks/05-basic-hardening.yml
+
+    - name: 06 | Chocolatey Setup + Apps Install + Automated Updates
+      ansible.builtin.include_tasks: tasks/06-apps.yml
+
+    - name: 07 | Restore Points
+      ansible.builtin.include_tasks: tasks/07-restore-points.yml
+
+    - name: 08 | Printer
+      ansible.builtin.include_tasks: tasks/08-printer.yml

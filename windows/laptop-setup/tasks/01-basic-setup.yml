@@ -1,0 +1,43 @@
+---
+- name: Hostname
+  ansible.windows.win_hostname:
+    name: "{{ hostname }}"
+  register: hostname
+  
+- name: DNS | Set Protective DNS4EU
+  ansible.windows.win_dns_client:
+    adapter_names: 'Ethernet*'
+    dns_servers:
+      - 86.54.11.1
+      - 86.54.11.201
+
+- name: Features | Install Windows Features
+  ansible.windows.win_optional_feature:
+    name: NetFx3
+    state: present
+  become: yes
+  become_method: runas
+  become_user: System
+  register: features_install
+
+- name: Features | Disable dangerous and not used features
+  ansible.windows.win_optional_feature:
+    name:
+      - SMB1Protocol
+      - SMB1Protocol-Client
+      - SMB1Protocol-Server
+      - SMB1Protocol-Deprecation
+      - Internet-Explorer-Optional-amd64
+      - WorkFolders-Client
+      - Printing-XPSServices-Features
+      - TelnetClient
+      - TFTP
+    state: absent
+  become: yes
+  become_method: runas
+  become_user: System
+  register: features_uninstall
+
+- name: Restart after messing with features
+  ansible.windows.win_reboot:
+  when: features_uninstall.reboot_required or features_install.reboot_required

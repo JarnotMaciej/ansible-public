@@ -1,0 +1,30 @@
+hostname: windows-laptop
+
+dangerous_extensions:
+  - JSFile
+  - VBSFile
+  - VBEFile
+  - WSFFile
+  - WSHFile
+  - HTAfile
+
+standard_users:
+- name: "user1"
+  password: "replace-with-strong-password-1"
+- name: "user2"
+  password: "replace-with-strong-password-2"
+
+printer_driver_url: "https://example.com/path/to/printer_driver.zip"
+language_pack_url: "https://example.com/path/to/Microsoft-Windows-Client-Language-Pack_x64_pl-pl.cab"
+
+lolbins:
+  - "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+  - "C:\\Windows\\SysWOW64\\WindowsPowerShell\\v1.0\\powershell.exe"
+  - "C:\\Windows\\System32\\cmd.exe"
+  - "C:\\Windows\\SysWOW64\\cmd.exe"
+  - "C:\\Windows\\System32\\cscript.exe"
+  - "C:\\Windows\\SysWOW64\\cscript.exe"
+  - "C:\\Windows\\System32\\wscript.exe"
+  - "C:\\Windows\\SysWOW64\\wscript.exe"
+  - "C:\\Windows\\System32\\certutil.exe"  # Often used to download files!
+  - "C:\\Windows\\SysWOW64\\certutil.exe"

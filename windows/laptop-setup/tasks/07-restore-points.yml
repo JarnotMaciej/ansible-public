@@ -1,0 +1,40 @@
+---
+- name: Resilience | Enable System Restore for OS Drive
+  ansible.windows.win_shell: |
+    Enable-ComputerRestore -Drive C:\
+
+- name: Resilience | Cap Shadow Copy Usage at 20GB
+  ansible.windows.win_shell: |
+    vssadmin resize shadowstorage /for=C: /on=C: /maxsize=20GB
+  register: vss_resize
+  failed_when: 
+    - vss_resize.rc != 0
+    - '"successfully resized" not in vss_resize.stdout'
+
+- name: Resilience | Allow Frequent Restore Points
+  ansible.windows.win_regedit:
+    path: HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore
+    name: SystemRestorePointCreationFrequency
+    data: 0
+    type: dword
+    state: present
+
+- name: Resilience | Create Baseline Restore Point
+  ansible.windows.win_shell: |
+    Checkpoint-Computer -Description "Baseline - Clean Install" -RestorePointType "MODIFY_SETTINGS"
+  ignore_errors: yes 
+
+- name: Resilience | Schedule Daily Restore Point
+  community.windows.win_scheduled_task:
+    name: "DailySystemRestore"
+    description: "Forces a system restore point every day at 8 AM."
+    actions:
+      - path: powershell.exe
+        arguments: "-ExecutionPolicy Bypass -Command \"Checkpoint-Computer -Description 'Daily Auto-Backup' -RestorePointType 'MODIFY_SETTINGS'\""
+    triggers:
+      - type: daily
+        start_boundary: "2026-01-31T08:00:00"
+    username: SYSTEM
+    run_level: highest
+    state: present
+    enabled: yes
